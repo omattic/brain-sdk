@@ -3,24 +3,47 @@ import * as bus from "./bus"
 import * as authorize from "./authorize"
 import * as storage from "./storage"
 
-// tracing.AWSXRay.captureHTTPsGlobal(require('http'));
-// tracing.AWSXRay.captureHTTPsGlobal(require('https'));
+// Export specific functions with their types
+export const AWSXRay = tracing.AWSXRay;
+export const sendToBus = bus.sendToBus;
+export const isAuthorized = authorize.isAuthorized;
+export const get = storage.get;
+export const put = storage.put;
 
-export const sendToBus = bus.sendToBus
-export const AWSXRay = tracing.AWSXRay
-export const isAuthorized = authorize.isAuthorized
-export const get = storage.get
-export const put = storage.put
+// Re-export types
+export type { OpenAIComponentEvent, BrainContext } from './authorize';
 
-export function daprize(fn: Function, componentLabel: string = "component") {
-  return async function (sqsPayload, context) {
+/**
+ * SQS payload interface
+ */
+export interface SQSPayload {
+  Records?: Array<{
+    body: string;
+    [key: string]: any;
+  }>;
+  [key: string]: any;
+}
+
+/**
+ * Lambda context interface
+ */
+export interface LambdaContext {
+  callbackWaitsForEmptyEventLoop: boolean;
+  [key: string]: any;
+}
+
+/**
+ * Wraps a function to handle DAPR/SQS event processing
+ * @param fn - The function to wrap
+ * @param componentLabel - Optional label for the component (default: "component")
+ * @returns A function that processes SQS or DAPR events
+ */
+export function daprize(fn: Function) {
+  return async function (sqsPayload: SQSPayload, context: LambdaContext) {
     context.callbackWaitsForEmptyEventLoop = true;
-    // const segment = new AWSXRay.Segment('multi-no-async');
-    // AWSXRay.utils.LambdaUtils.populateTraceData(segment, process.env._X_AMZN_TRACE_ID);
-
+    
     if (sqsPayload.Records) {
       for (const record of sqsPayload.Records) {
-
         console.log("daprize record 🚀", JSON.stringify(record, null, 2));
         let recordEvent = JSON.parse(record.body)
         console.log("🟢 ", typeof recordEvent, recordEvent)
@@ -32,18 +55,11 @@ export function daprize(fn: Function, componentLabel: string = "component") {
         } else { // Is Dapr pubsub payload
           fullPayload = recordEvent
         }
-        // let seg = AWSXRay.getSegment()
-        // console.log("process.env._X_AMZN_TRACE_ID", process.env._X_AMZN_TRACE_ID)
-        // // var segment = new AWSXRay.Segment("[" + componentLabel +"]");
-        // // AWSXRay.setSegment(segment)
-        // let subseg = new AWSXRay.Subsegment("[" + componentLabel + "]")
-        // console.log("subseg.id", subseg.id)
-        // seg.addSubsegment(subseg)
+        
         console.log("daprize fullPayload", JSON.stringify(fullPayload, null, 2))
         if (fullPayload.event) {
           await fn(fullPayload.event, fullPayload.context)
         }
-        // subseg.close()
       }
     }
   }

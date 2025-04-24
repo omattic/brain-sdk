@@ -1,10 +1,71 @@
-import { sendToBus } from "@brain-sdk";
-import { OpenAIComponentEvent } from "@components/brain";
-import { renderAuthorizationBlocks } from "@components/slack/renderAuthorizationBlocks";
-import { get, put } from "@services/storage";
-import { BrainContext } from "@types";
+import { sendToBus } from "./bus";
+import { get, put } from "./storage";
 
-export async function isAuthorized(payload: { event: OpenAIComponentEvent, context: BrainContext }, componentName, question: string) {
+export interface OpenAIComponentEvent {
+  type: string;
+  action?: string;
+  toolCallId?: string;
+  // Add other necessary fields based on usage
+}
+
+export interface BrainContext {
+  // Add necessary fields based on usage
+  userId?: string;
+  channelId?: string;
+  teamId?: string;
+  // Add other fields as needed
+}
+
+/**
+ * Render authorization blocks for Slack UI
+ * @param question The question being asked
+ * @param componentName The name of the component requesting authorization
+ * @param toolCallId The tool call ID for tracking
+ * @returns Slack block kit elements
+ */
+function renderAuthorizationBlocks(question: string, componentName: string, toolCallId: string): any[] {
+  // Simple implementation - replace with your actual logic
+  return [
+    {
+      type: "section",
+      text: {
+        type: "mrkdwn",
+        text: `*Authorization Requested*\n${componentName} wants to answer: "${question}"`
+      }
+    },
+    {
+      type: "actions",
+      elements: [
+        {
+          type: "button",
+          text: {
+            type: "plain_text",
+            text: "Authorize"
+          },
+          style: "primary",
+          value: toolCallId,
+          action_id: "authorize_action"
+        },
+        {
+          type: "button",
+          text: {
+            type: "plain_text",
+            text: "Cancel"
+          },
+          style: "danger",
+          value: toolCallId,
+          action_id: "cancel_action"
+        }
+      ]
+    }
+  ];
+}
+
+export async function isAuthorized(
+  payload: { event: OpenAIComponentEvent, context: BrainContext }, 
+  componentName: string, 
+  question: string
+) {
   if (payload.event.type === "tool_call_authorization") {
     if (payload.event.action === "authorize") {
       let persistedPayload = await get("authorization/" + payload.event.toolCallId)
@@ -19,8 +80,9 @@ export async function isAuthorized(payload: { event: OpenAIComponentEvent, conte
       }
     }
   } else {
-    await put(`authorization/${payload.event.toolCallId}`, payload)
-    let blocks = renderAuthorizationBlocks(question, componentName, payload.event.toolCallId)
+    await put(`authorization/${payload.event.toolCallId || "unknown"}`, payload)
+    const toolCallId = payload.event.toolCallId || "unknown";
+    let blocks = renderAuthorizationBlocks(question, componentName, toolCallId)
     await sendToBus("slack", {
       event: {
         fnName: "postMessage",

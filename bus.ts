@@ -1,6 +1,5 @@
-// const sqsClient = new AWS.SQS({ region: "us-east-1" })
-import { AWSXRay } from "src/brain-sdk/tracing";
 import * as AWS from "@aws-sdk/client-sqs";
+import { AWSXRay } from "./tracing";
 
 const sqsClient = AWSXRay.captureAWSv3Client(new AWS.SQS({ region: process.env.REGION || "us-east-1" }))
 

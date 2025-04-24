@@ -9,7 +9,7 @@ import {
   // HeadObjectCommand,
   // DeleteObjectCommand,
 } from "@aws-sdk/client-s3";
-import * as AWSXRay from "aws-xray-sdk-core"
+import { AWSXRay } from "./tracing"
 import mime from 'mime-types';
 
 const s3client = AWSXRay.captureAWSv3Client(new S3Client({
