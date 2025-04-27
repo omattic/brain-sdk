@@ -34,9 +34,9 @@ var __importStar = (this && this.__importStar) || (function () {
 })();
 Object.defineProperty(exports, "__esModule", { value: true });
 exports.sendToBus = sendToBus;
-const tracing = __importStar(require("./tracing"));
 const AWS = __importStar(require("@aws-sdk/client-sqs"));
-const sqsClient = tracing.AWSXRay.captureAWSv3Client(new AWS.SQS({ region: process.env.REGION || "us-east-1" }));
+const tracing_1 = require("./tracing");
+const sqsClient = tracing_1.AWSXRay.captureAWSv3Client(new AWS.SQS({ region: process.env.REGION || "us-east-1" }));
 function sendToBus(queueName, event) {
     console.log("📮", queueName, JSON.stringify(event, null, 2));
     let params = {

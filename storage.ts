@@ -86,23 +86,42 @@ export async function put(key: string, value: object) {
   return uploadToS3(putParams);
 }
 
-export async function get(key: string): Promise<any> {
+type GetOptions = {
+  retry: number
+}
+
+export async function get(key: string, opts?: GetOptions): Promise<any> {
   let getParams = {
     Bucket: process.env.BUCKET_NAME,
     Key: `${process.env.BRANCH}/` + `${checkKey(`${key}`)}`.toLowerCase(),
   };
-  try {
-    console.log("GET", getParams)
+  
+  let retryCount = 0;
+  const maxRetries = opts?.retry || 0;
+  
+  while (true) {
+    try {
+      console.log("GET", getParams, retryCount > 0 ? `(retry ${retryCount}/${maxRetries})` : "");
 
-    const result = await s3client.send(
-      new GetObjectCommand(getParams)
-    );
+      const result = await s3client.send(
+        new GetObjectCommand(getParams)
+      );
 
-    const body = await result.Body?.transformToString();
-    return checkValueIsObject(body || "");
-  } catch (err) {
-    // log("Error getting", params, err);
-    console.log("not found:", getParams)
-    return null
+      const body = await result.Body?.transformToString();
+      return checkValueIsObject(body || "");
+    } catch (err: any) {
+      const isNotFoundError = err.name === "NoSuchKey" || err.$metadata?.httpStatusCode === 404;
+      
+      if (isNotFoundError && retryCount < maxRetries) {
+        retryCount++;
+        console.log(`Object not found, retrying (${retryCount}/${maxRetries})`, getParams);
+        // Add exponential backoff delay between retries
+        await new Promise(resolve => setTimeout(resolve, 100 * Math.pow(2, retryCount)));
+        continue;
+      }
+      
+      console.log("not found:", getParams);
+      return null;
+    }
   }
 }

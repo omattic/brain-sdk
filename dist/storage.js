@@ -1,37 +1,4 @@
 "use strict";
-var __createBinding = (this && this.__createBinding) || (Object.create ? (function(o, m, k, k2) {
-    if (k2 === undefined) k2 = k;
-    var desc = Object.getOwnPropertyDescriptor(m, k);
-    if (!desc || ("get" in desc ? !m.__esModule : desc.writable || desc.configurable)) {
-      desc = { enumerable: true, get: function() { return m[k]; } };
-    }
-    Object.defineProperty(o, k2, desc);
-}) : (function(o, m, k, k2) {
-    if (k2 === undefined) k2 = k;
-    o[k2] = m[k];
-}));
-var __setModuleDefault = (this && this.__setModuleDefault) || (Object.create ? (function(o, v) {
-    Object.defineProperty(o, "default", { enumerable: true, value: v });
-}) : function(o, v) {
-    o["default"] = v;
-});
-var __importStar = (this && this.__importStar) || (function () {
-    var ownKeys = function(o) {
-        ownKeys = Object.getOwnPropertyNames || function (o) {
-            var ar = [];
-            for (var k in o) if (Object.prototype.hasOwnProperty.call(o, k)) ar[ar.length] = k;
-            return ar;
-        };
-        return ownKeys(o);
-    };
-    return function (mod) {
-        if (mod && mod.__esModule) return mod;
-        var result = {};
-        if (mod != null) for (var k = ownKeys(mod), i = 0; i < k.length; i++) if (k[i] !== "default") __createBinding(result, mod, k[i]);
-        __setModuleDefault(result, mod);
-        return result;
-    };
-})();
 var __importDefault = (this && this.__importDefault) || function (mod) {
     return (mod && mod.__esModule) ? mod : { "default": mod };
 };
@@ -39,9 +6,9 @@ Object.defineProperty(exports, "__esModule", { value: true });
 exports.put = put;
 exports.get = get;
 const client_s3_1 = require("@aws-sdk/client-s3");
-const AWSXRay = __importStar(require("aws-xray-sdk-core"));
+const tracing_1 = require("./tracing");
 const mime_types_1 = __importDefault(require("mime-types"));
-const s3client = AWSXRay.captureAWSv3Client(new client_s3_1.S3Client({
+const s3client = tracing_1.AWSXRay.captureAWSv3Client(new client_s3_1.S3Client({
     region: process.env.REGION || "us-east-1",
 }));
 function endWithJson(path) {
@@ -110,20 +77,31 @@ async function put(key, value) {
     console.log("PUT", putParams);
     return uploadToS3(putParams);
 }
-async function get(key) {
+async function get(key, opts) {
     let getParams = {
         Bucket: process.env.BUCKET_NAME,
         Key: `${process.env.BRANCH}/` + `${checkKey(`${key}`)}`.toLowerCase(),
     };
-    try {
-        console.log("GET", getParams);
-        const result = await s3client.send(new client_s3_1.GetObjectCommand(getParams));
-        const body = await result.Body?.transformToString();
-        return checkValueIsObject(body || "");
-    }
-    catch (err) {
-        // log("Error getting", params, err);
-        console.log("not found:", getParams);
-        return null;
+    let retryCount = 0;
+    const maxRetries = opts?.retry || 0;
+    while (true) {
+        try {
+            console.log("GET", getParams, retryCount > 0 ? `(retry ${retryCount}/${maxRetries})` : "");
+            const result = await s3client.send(new client_s3_1.GetObjectCommand(getParams));
+            const body = await result.Body?.transformToString();
+            return checkValueIsObject(body || "");
+        }
+        catch (err) {
+            const isNotFoundError = err.name === "NoSuchKey" || err.$metadata?.httpStatusCode === 404;
+            if (isNotFoundError && retryCount < maxRetries) {
+                retryCount++;
+                console.log(`Object not found, retrying (${retryCount}/${maxRetries})`, getParams);
+                // Add exponential backoff delay between retries
+                await new Promise(resolve => setTimeout(resolve, 100 * Math.pow(2, retryCount)));
+                continue;
+            }
+            console.log("not found:", getParams);
+            return null;
+        }
     }
 }

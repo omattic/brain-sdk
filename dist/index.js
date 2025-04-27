@@ -51,7 +51,7 @@ exports.put = storage.put;
  * @param componentLabel - Optional label for the component (default: "component")
  * @returns A function that processes SQS or DAPR events
  */
-function daprize(fn, componentLabel = "component") {
+function daprize(fn) {
     return async function (sqsPayload, context) {
         context.callbackWaitsForEmptyEventLoop = true;
         if (sqsPayload.Records) {

@@ -31,4 +31,4 @@ export interface LambdaContext {
  * @param componentLabel - Optional label for the component (default: "component")
  * @returns A function that processes SQS or DAPR events
  */
-export declare function daprize(fn: Function, componentLabel?: string): (sqsPayload: SQSPayload, context: LambdaContext) => Promise<void>;
+export declare function daprize(fn: Function): (sqsPayload: SQSPayload, context: LambdaContext) => Promise<void>;
