@@ -56,12 +56,9 @@ function daprize(fn) {
         context.callbackWaitsForEmptyEventLoop = true;
         if (sqsPayload.Records) {
             for (const record of sqsPayload.Records) {
-                console.log("daprize record 🚀", JSON.stringify(record, null, 2));
                 let recordEvent = JSON.parse(record.body);
-                console.log("🟢 ", typeof recordEvent, recordEvent);
                 let fullPayload;
                 if (recordEvent.event && recordEvent.event.body) { // Is HTTP or SQS body payload
-                    console.log("🟢 HAS BODY");
                     fullPayload = JSON.parse(recordEvent.event.body);
                 }
                 else { // Is Dapr pubsub payload
