@@ -1,6 +1,6 @@
 {
   "name": "brain-sdk",
-  "version": "0.4.0",
+  "version": "0.3.0",
   "description": "Shared utilities for brain components",
   "main": "dist/index.js",
   "types": "dist/index.d.ts",
@@ -13,7 +13,7 @@
     "test": "echo \"Error: no test specified\" && exit 1",
     "prepare": "husky install",
     "pre-push": "npm run build",
-    "publish": "pnpm run build ; pnpm version minor ; git commit -a -m 'version push' ; git push origin main;"
+    "publish": "pnpm run build ; git commit -a -m 'version push' ; pnpm version minor ; git push origin main;"
   },
   "keywords": [],
   "author": "",
