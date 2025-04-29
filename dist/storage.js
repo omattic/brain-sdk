@@ -83,15 +83,19 @@ async function get(key, opts) {
         Key: `${process.env.BRANCH}/` + `${checkKey(`${key}`)}`.toLowerCase(),
     };
     let retryCount = 0;
-    const maxRetries = opts?.retry || 0;
+    let maxRetries = 0;
+    if (opts?.retry && opts.retry > 0 && typeof opts.retry === "number") {
+        maxRetries = opts?.retry;
+    }
     while (true) {
         try {
-            console.log("GET", getParams, retryCount > 0 ? `(retry ${retryCount}/${maxRetries})` : "");
+            console.log(`GET (maxRetries: ${maxRetries})`, getParams, retryCount > 0 ? `(retry ${retryCount}/${maxRetries})` : "");
             const result = await s3client.send(new client_s3_1.GetObjectCommand(getParams));
             const body = await result.Body?.transformToString();
             return checkValueIsObject(body || "");
         }
         catch (err) {
+            console.log(err);
             const isNotFoundError = err.name === "NoSuchKey" || err.$metadata?.httpStatusCode === 404;
             if (isNotFoundError && retryCount < maxRetries) {
                 retryCount++;
@@ -100,7 +104,7 @@ async function get(key, opts) {
                 await new Promise(resolve => setTimeout(resolve, 100 * Math.pow(2, retryCount)));
                 continue;
             }
-            console.log("not found:", getParams);
+            console.log("Did not find:", getParams);
             return null;
         }
     }
