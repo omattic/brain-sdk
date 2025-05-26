@@ -11,7 +11,7 @@ import {
 } from "@aws-sdk/client-s3";
 import { AWSXRay } from "./tracing";
 import mime from 'mime-types';
-import { DaprClient, HttpMethod, CommunicationProtocolEnum, StateResponse } from '@dapr/dapr';
+import { DaprClient, HttpMethod, CommunicationProtocolEnum } from '@dapr/dapr';
 import { isServerlessMode, getDaprHttpPort, getDaprStateStoreName, getDaprHost } from './env';
 
 // Type for S3 response

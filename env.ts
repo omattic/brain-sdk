@@ -17,8 +17,8 @@ export const isServerlessMode = (): boolean => {
  * Gets the Dapr HTTP port for API communication
  * Defaults to 3500 if not specified
  */
-export const getDaprHttpPort = (): number => {
-  return parseInt(process.env.DAPR_HTTP_PORT || '3500', 10);
+export const getDaprHttpPort = (): string => {
+  return "" + parseInt(process.env.DAPR_HTTP_PORT || '3500', 10);
 };
 
 /**
