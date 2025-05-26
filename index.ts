@@ -2,6 +2,7 @@ import * as tracing from "./tracing"
 import * as bus from "./bus"
 import * as authorize from "./authorize"
 import * as storage from "./storage"
+import * as env from "./env"
 
 // Export specific functions with their types
 export const AWSXRay = tracing.AWSXRay;
@@ -9,6 +10,13 @@ export const sendToBus = bus.sendToBus;
 export const isAuthorized = authorize.isAuthorized;
 export const get = storage.get;
 export const put = storage.put;
+
+// Export environment utility functions
+export const isServerlessMode = env.isServerlessMode;
+export const getDaprHttpPort = env.getDaprHttpPort;
+export const getDaprStateStoreName = env.getDaprStateStoreName;
+export const getDaprPubSubName = env.getDaprPubSubName;
+export const getDaprHost = env.getDaprHost;
 
 // Re-export types
 export type { OpenAIComponentEvent, BrainContext } from './authorize';
