@@ -28,6 +28,14 @@ function getDaprClient(): DaprClient {
   return daprClient;
 }
 
+/**
+ * Sends a message to a queue/topic
+ * Uses Dapr pub/sub by default, or SQS if in serverless mode
+ * 
+ * @param queueName - The name of the queue/topic to send to
+ * @param event - The event data to send
+ * @returns Promise with the send result
+ */
 export function sendToBus(
   queueName: string,
   event: any
@@ -42,7 +50,7 @@ export function sendToBus(
 }
 
 /**
- * Sends a message to an SQS queue (for serverless mode)
+ * Sends a message to an AWS SQS queue (for serverless mode)
  */
 function sendToSQS(
   queueName: string,
@@ -72,9 +80,6 @@ async function sendToDapr(
   console.log(`📮 Publishing to Dapr pub/sub '${pubsubName}', topic: ${topicName}`, JSON.stringify(event, null, 2));
   
   try {
-    // Convert to string if it's not already
-    const eventData = typeof event === "string" ? event : JSON.stringify(event);
-    
     // Publish to Dapr pub/sub
     await client.pubsub.publish(pubsubName, topicName, event);
     return { success: true, messageId: `dapr-${Date.now()}` };

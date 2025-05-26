@@ -36,14 +36,66 @@ Object.defineProperty(exports, "__esModule", { value: true });
 exports.sendToBus = sendToBus;
 const AWS = __importStar(require("@aws-sdk/client-sqs"));
 const tracing_1 = require("./tracing");
+const dapr_1 = require("@dapr/dapr");
+const env_1 = require("./env");
+// Initialize SQS client for serverless mode
 const sqsClient = tracing_1.AWSXRay.captureAWSv3Client(new AWS.SQS({ region: process.env.REGION || "us-east-1" }));
+// Initialize Dapr client for Dapr mode
+let daprClient = null;
+// Lazy initialization of Dapr client to avoid issues during testing or when not needed
+function getDaprClient() {
+    if (!daprClient) {
+        daprClient = new dapr_1.DaprClient({
+            daprHost: (0, env_1.getDaprHost)(),
+            daprPort: (0, env_1.getDaprHttpPort)(),
+            communicationProtocol: dapr_1.CommunicationProtocolEnum.HTTP,
+        });
+    }
+    return daprClient;
+}
+/**
+ * Sends a message to a queue/topic
+ * Uses Dapr pub/sub by default, or SQS if in serverless mode
+ *
+ * @param queueName - The name of the queue/topic to send to
+ * @param event - The event data to send
+ * @returns Promise with the send result
+ */
 function sendToBus(queueName, event) {
-    console.log("📮", queueName, JSON.stringify(event, null, 2));
+    // Use SQS if in serverless mode
+    if ((0, env_1.isServerlessMode)()) {
+        return sendToSQS(queueName, event);
+    }
+    // Otherwise use Dapr pub/sub
+    return sendToDapr(queueName, event);
+}
+/**
+ * Sends a message to an AWS SQS queue (for serverless mode)
+ */
+function sendToSQS(queueName, event) {
+    console.log("📮 Sending to SQS", queueName, JSON.stringify(event, null, 2));
     let params = {
         UseQueueUrlAsEndpoint: true,
         MessageBody: typeof (event) === "string" ? event : JSON.stringify(event),
         QueueUrl: `https://sqs.${process.env.REGION || "us-east-1"}.amazonaws.com/${process.env.AWS_ACCOUNT}/${process.env.SQS_PREFIX}${queueName}`,
     };
-    console.log("send params", params);
+    console.log("SQS params", params);
     return sqsClient.sendMessage(params);
+}
+/**
+ * Publishes a message to a Dapr pub/sub topic
+ */
+async function sendToDapr(topicName, event) {
+    const pubsubName = (0, env_1.getDaprPubSubName)();
+    const client = getDaprClient();
+    console.log(`📮 Publishing to Dapr pub/sub '${pubsubName}', topic: ${topicName}`, JSON.stringify(event, null, 2));
+    try {
+        // Publish to Dapr pub/sub
+        await client.pubsub.publish(pubsubName, topicName, event);
+        return { success: true, messageId: `dapr-${Date.now()}` };
+    }
+    catch (error) {
+        console.error("Error publishing to Dapr pub/sub:", error);
+        throw error;
+    }
 }

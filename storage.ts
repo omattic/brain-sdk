@@ -241,7 +241,7 @@ async function getFromDapr(key: string, opts?: GetOptions): Promise<any> {
       // Get from Dapr state store
       const result = await client.state.get(stateStoreName, formattedKey);
       
-      if (result.data === undefined || result.data === null) {
+      if (result === null) {
         if (retryCount < maxRetries) {
           retryCount++;
           console.log(`Object not found in Dapr, retrying (${retryCount}/${maxRetries})`, formattedKey);
@@ -253,7 +253,7 @@ async function getFromDapr(key: string, opts?: GetOptions): Promise<any> {
         return null;
       }
       
-      return result.data;
+      return result;
     } catch (err: any) {
       console.error("Error retrieving from Dapr state store:", err);
       

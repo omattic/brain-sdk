@@ -85,10 +85,77 @@ if (authResult.error) {
 ```
 
 ### Event Processing
-Process DAPR/SQS events with the daprize wrapper.
+The `daprize` function supports both Dapr and serverless modes, providing flexible event processing.
+
+#### Dapr Mode (Express Middleware)
+Use the daprize middleware to handle Dapr subscriptions in your Express application.
 
 ```typescript
-import { daprize } from 'brain-sdk';
+import express from 'express';
+import { daprize, DaprSubscription } from 'brain-sdk';
+
+// Define your Dapr topic subscriptions
+const subscriptions: DaprSubscription[] = [
+  {
+    pubsubName: 'pubsub',
+    topic: 'orders',
+    metadata: {
+      rawPayload: 'true' // Optional metadata
+    }
+  },
+  {
+    pubsubName: 'pubsub',
+    topic: 'users',
+    route: '/user-events' // Custom route (defaults to '/topic-name')
+  }
+];
+
+// Create an Express app
+const app = express();
+app.use(express.json());
+
+// Add the daprize middleware to handle subscription requests
+app.use(daprize(subscriptions));
+
+// Add your own handlers for the subscribed topics
+app.post('/orders', (req, res) => {
+  const event = req.body.data;
+  console.log('Processing order event:', event);
+  // Your logic here
+  res.json({ success: true });
+});
+
+app.post('/user-events', (req, res) => {
+  const event = req.body.data;
+  console.log('Processing user event:', event);
+  // Your logic here
+  res.json({ success: true });
+});
+
+// Start the server
+const PORT = 3000;
+app.listen(PORT, () => {
+  console.log(`Server listening on port ${PORT}`);
+});
+```
+
+#### Serverless Mode (AWS Lambda)
+Use the daprize function to wrap your event handler for SQS compatibility.
+
+```typescript
+import { daprize, DaprSubscription } from 'brain-sdk';
+
+// Define your Dapr topic subscriptions (for documentation, not used in serverless mode)
+const subscriptions: DaprSubscription[] = [
+  {
+    pubsubName: 'pubsub',
+    topic: 'orders'
+  },
+  {
+    pubsubName: 'pubsub',
+    topic: 'users'
+  }
+];
 
 // Your handler function
 async function handleEvent(event, context) {
@@ -96,9 +163,11 @@ async function handleEvent(event, context) {
   // Your logic here
 }
 
-// Wrap it for SQS/DAPR compatibility
-export const handler = daprize(handleEvent, 'my-component');
+// Wrap it for SQS compatibility
+export const handler = daprize(handleEvent, subscriptions);
 ```
+
+In serverless mode, it processes SQS events as before.
 
 ## Development
 

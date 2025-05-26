@@ -41,31 +41,74 @@ export interface LambdaContext {
 }
 
 /**
- * Wraps a function to handle DAPR/SQS event processing
- * @param fn - The function to wrap
- * @param componentLabel - Optional label for the component (default: "component")
- * @returns A function that processes SQS or DAPR events
+ * Dapr topic subscription configuration
  */
-export function daprize(fn: Function) {
-  return async function (sqsPayload: SQSPayload, context: LambdaContext) {
-    context.callbackWaitsForEmptyEventLoop = true;
+export interface DaprSubscription {
+  pubsubName: string;
+  topic: string;
+  route?: string;  // Optional route, will use topic name if not provided
+  metadata?: Record<string, string>;
+}
+
+/**
+ * Creates an Express middleware to handle Dapr subscription requests or
+ * a Lambda handler for SQS event processing in serverless mode
+ * @param fnOrSubscriptions - Either a handler function (for serverless mode) or an array of Dapr subscriptions
+ * @param subscriptions - An array of Dapr topic subscriptions (only used when first param is a function)
+ * @returns Either an Express middleware or a Lambda handler depending on the arguments
+ */
+export function daprize(fnOrSubscriptions: Function | DaprSubscription[], subscriptions?: DaprSubscription[]): any {
+  // Check if first argument is a function (serverless mode) or an array (Dapr middleware mode)
+  if (typeof fnOrSubscriptions === 'function') {
+    const fn = fnOrSubscriptions;
     
-    if (sqsPayload.Records) {
-      for (const record of sqsPayload.Records) {
-        let recordEvent = JSON.parse(record.body)
-        let fullPayload
-        if (recordEvent.event && recordEvent.event.body) { // Is HTTP or SQS body payload
-          fullPayload = JSON.parse(recordEvent.event.body)
-        } else { // Is Dapr pubsub payload
-          fullPayload = recordEvent
-        }
+    // In serverless mode, process SQS events
+    if (isServerlessMode()) {
+      return async function (sqsPayload: SQSPayload, context: LambdaContext) {
+        context.callbackWaitsForEmptyEventLoop = true;
         
-        console.log("daprize fullPayload", JSON.stringify(fullPayload, null, 2))
-        if (fullPayload.event) {
-          await fn(fullPayload.event, fullPayload.context)
+        if (sqsPayload.Records) {
+          for (const record of sqsPayload.Records) {
+            let recordEvent = JSON.parse(record.body);
+            let fullPayload;
+            if (recordEvent.event && recordEvent.event.body) { // Is HTTP or SQS body payload
+              fullPayload = JSON.parse(recordEvent.event.body);
+            } else { // Is Dapr pubsub payload
+              fullPayload = recordEvent;
+            }
+            
+            console.log("daprize fullPayload", JSON.stringify(fullPayload, null, 2));
+            if (fullPayload.event) {
+              await fn(fullPayload.event, fullPayload.context);
+            }
+          }
         }
-      }
+      };
     }
   }
+  
+  // Determine the subscriptions based on the arguments
+  const daprSubscriptionsArg = Array.isArray(fnOrSubscriptions) ? fnOrSubscriptions : subscriptions || [];
+  
+  // Return an Express middleware for Dapr mode
+  return async function(req: any, res: any, next?: Function) {
+    // Only handle subscription requests from Dapr
+    if (req.path === '/dapr/subscribe' && req.method === 'GET') {
+      const daprSubscriptions = daprSubscriptionsArg.map(sub => ({
+        pubsubname: sub.pubsubName,
+        topic: sub.topic,
+        route: sub.route || `/${sub.topic}`,
+        metadata: sub.metadata || {}
+      }));
+      
+      console.log('Dapr pub/sub is subscribed to:', JSON.stringify(daprSubscriptions));
+      return res.json(daprSubscriptions);
+    }
+    
+    // For all other requests, pass control to the next middleware
+    if (next) {
+      return next();
+    }
+  };
 }
 

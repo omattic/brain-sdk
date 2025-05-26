@@ -33,42 +33,77 @@ var __importStar = (this && this.__importStar) || (function () {
     };
 })();
 Object.defineProperty(exports, "__esModule", { value: true });
-exports.put = exports.get = exports.isAuthorized = exports.sendToBus = exports.AWSXRay = void 0;
+exports.getDaprHost = exports.getDaprPubSubName = exports.getDaprStateStoreName = exports.getDaprHttpPort = exports.isServerlessMode = exports.put = exports.get = exports.isAuthorized = exports.sendToBus = exports.AWSXRay = void 0;
 exports.daprize = daprize;
 const tracing = __importStar(require("./tracing"));
 const bus = __importStar(require("./bus"));
 const authorize = __importStar(require("./authorize"));
 const storage = __importStar(require("./storage"));
+const env = __importStar(require("./env"));
 // Export specific functions with their types
 exports.AWSXRay = tracing.AWSXRay;
 exports.sendToBus = bus.sendToBus;
 exports.isAuthorized = authorize.isAuthorized;
 exports.get = storage.get;
 exports.put = storage.put;
+// Export environment utility functions
+exports.isServerlessMode = env.isServerlessMode;
+exports.getDaprHttpPort = env.getDaprHttpPort;
+exports.getDaprStateStoreName = env.getDaprStateStoreName;
+exports.getDaprPubSubName = env.getDaprPubSubName;
+exports.getDaprHost = env.getDaprHost;
 /**
- * Wraps a function to handle DAPR/SQS event processing
- * @param fn - The function to wrap
- * @param componentLabel - Optional label for the component (default: "component")
- * @returns A function that processes SQS or DAPR events
+ * Creates an Express middleware to handle Dapr subscription requests or
+ * a Lambda handler for SQS event processing in serverless mode
+ * @param fnOrSubscriptions - Either a handler function (for serverless mode) or an array of Dapr subscriptions
+ * @param subscriptions - An array of Dapr topic subscriptions (only used when first param is a function)
+ * @returns Either an Express middleware or a Lambda handler depending on the arguments
  */
-function daprize(fn) {
-    return async function (sqsPayload, context) {
-        context.callbackWaitsForEmptyEventLoop = true;
-        if (sqsPayload.Records) {
-            for (const record of sqsPayload.Records) {
-                let recordEvent = JSON.parse(record.body);
-                let fullPayload;
-                if (recordEvent.event && recordEvent.event.body) { // Is HTTP or SQS body payload
-                    fullPayload = JSON.parse(recordEvent.event.body);
+function daprize(fnOrSubscriptions, subscriptions) {
+    // Check if first argument is a function (serverless mode) or an array (Dapr middleware mode)
+    if (typeof fnOrSubscriptions === 'function') {
+        const fn = fnOrSubscriptions;
+        // In serverless mode, process SQS events
+        if ((0, exports.isServerlessMode)()) {
+            return async function (sqsPayload, context) {
+                context.callbackWaitsForEmptyEventLoop = true;
+                if (sqsPayload.Records) {
+                    for (const record of sqsPayload.Records) {
+                        let recordEvent = JSON.parse(record.body);
+                        let fullPayload;
+                        if (recordEvent.event && recordEvent.event.body) { // Is HTTP or SQS body payload
+                            fullPayload = JSON.parse(recordEvent.event.body);
+                        }
+                        else { // Is Dapr pubsub payload
+                            fullPayload = recordEvent;
+                        }
+                        console.log("daprize fullPayload", JSON.stringify(fullPayload, null, 2));
+                        if (fullPayload.event) {
+                            await fn(fullPayload.event, fullPayload.context);
+                        }
+                    }
                 }
-                else { // Is Dapr pubsub payload
-                    fullPayload = recordEvent;
-                }
-                console.log("daprize fullPayload", JSON.stringify(fullPayload, null, 2));
-                if (fullPayload.event) {
-                    await fn(fullPayload.event, fullPayload.context);
-                }
-            }
+            };
+        }
+    }
+    // Determine the subscriptions based on the arguments
+    const daprSubscriptionsArg = Array.isArray(fnOrSubscriptions) ? fnOrSubscriptions : subscriptions || [];
+    // Return an Express middleware for Dapr mode
+    return async function (req, res, next) {
+        // Only handle subscription requests from Dapr
+        if (req.path === '/dapr/subscribe' && req.method === 'GET') {
+            const daprSubscriptions = daprSubscriptionsArg.map(sub => ({
+                pubsubname: sub.pubsubName,
+                topic: sub.topic,
+                route: sub.route || `/${sub.topic}`,
+                metadata: sub.metadata || {}
+            }));
+            console.log('Dapr pub/sub is subscribed to:', JSON.stringify(daprSubscriptions));
+            return res.json(daprSubscriptions);
+        }
+        // For all other requests, pass control to the next middleware
+        if (next) {
+            return next();
         }
     };
 }
