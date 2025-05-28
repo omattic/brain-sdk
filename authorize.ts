@@ -43,7 +43,7 @@ function renderAuthorizationBlocks(question: string, componentName: string, tool
             text: "Authorize"
           },
           style: "primary",
-          value: toolCallId,
+          value: `${componentName}__${toolCallId}`,
           action_id: "authorize_action"
         },
         {
@@ -53,7 +53,7 @@ function renderAuthorizationBlocks(question: string, componentName: string, tool
             text: "Cancel"
           },
           style: "danger",
-          value: toolCallId,
+          value: `${componentName}__${toolCallId}`,
           action_id: "cancel_action"
         }
       ]
