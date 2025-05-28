@@ -41,6 +41,7 @@ const authorize = __importStar(require("./authorize"));
 const storage = __importStar(require("./storage"));
 const env = __importStar(require("./env"));
 const utils = __importStar(require("./utils"));
+const package_json_1 = require("./package.json");
 // Export specific functions with their types
 exports.AWSXRay = tracing.AWSXRay;
 exports.sendToBus = bus.sendToBus;
@@ -68,6 +69,7 @@ exports.getBackoffTime = utils.getBackoffTime;
  * @returns Either an Express middleware or a Lambda handler depending on the arguments
  */
 function daprize(fnOrSubscriptions, subscriptions) {
+    console.log("🎸 daprize " + package_json_1.version);
     // Check if first argument is a function (serverless mode) or an array (Dapr middleware mode)
     if (typeof fnOrSubscriptions === 'function') {
         const fn = fnOrSubscriptions;

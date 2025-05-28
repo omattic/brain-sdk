@@ -4,6 +4,7 @@ import * as authorize from "./authorize"
 import * as storage from "./storage"
 import * as env from "./env"
 import * as utils from "./utils"
+import { version } from "./package.json"
 
 // Export specific functions with their types
 export const AWSXRay = tracing.AWSXRay;
@@ -68,6 +69,7 @@ export interface DaprSubscription {
  * @returns Either an Express middleware or a Lambda handler depending on the arguments
  */
 export function daprize(fnOrSubscriptions: Function | DaprSubscription[], subscriptions?: DaprSubscription[]): any {
+  console.log("🎸 daprize " + version)
   // Check if first argument is a function (serverless mode) or an array (Dapr middleware mode)
   if (typeof fnOrSubscriptions === 'function') {
     const fn = fnOrSubscriptions;
