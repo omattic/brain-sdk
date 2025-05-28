@@ -42,6 +42,7 @@ const storage = __importStar(require("./storage"));
 const env = __importStar(require("./env"));
 const utils = __importStar(require("./utils"));
 const package_json_1 = require("./package.json");
+console.log("🚙 daprize " + package_json_1.version);
 // Export specific functions with their types
 exports.AWSXRay = tracing.AWSXRay;
 exports.sendToBus = bus.sendToBus;

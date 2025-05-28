@@ -6,6 +6,8 @@ import * as env from "./env"
 import * as utils from "./utils"
 import { version } from "./package.json"
 
+  console.log("🚙 daprize " + version)
+
 // Export specific functions with their types
 export const AWSXRay = tracing.AWSXRay;
 export const sendToBus = bus.sendToBus;
