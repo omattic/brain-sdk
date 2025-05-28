@@ -51,6 +51,34 @@ await put('users/123', { name: 'John Doe' });
 
 // Retrieve data
 const user = await get('users/123');
+console.log(user); // { name: 'John Doe' }
+```
+
+## Architecture
+
+The SDK has been designed with a modular architecture to support both AWS and Dapr backends:
+
+```
+brain-sdk/
+├── index.ts          # Main entry point and exports
+├── bus.ts            # Message bus interface
+├── bus-aws.ts        # AWS SQS implementation
+├── bus-dapr.ts       # Dapr pub/sub implementation
+├── storage.ts        # Storage interface
+├── storage-aws.ts    # AWS S3 implementation
+├── storage-dapr.ts   # Dapr state store implementation
+├── env.ts            # Environment configuration
+├── utils.ts          # Shared utility functions
+└── tracing.ts        # AWS X-Ray tracing utilities
+```
+
+This architecture allows you to:
+- Use a consistent API regardless of the backend
+- Switch between AWS and Dapr backends by changing a single environment variable
+- Extend or modify one implementation without affecting the other
+
+// Retrieve data
+const user = await get('users/123');
 ```
 
 ### Authorization

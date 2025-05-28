@@ -2,6 +2,7 @@ import * as tracing from "./tracing";
 import * as bus from "./bus";
 import * as authorize from "./authorize";
 import * as storage from "./storage";
+import * as utils from "./utils";
 export declare const AWSXRay: typeof tracing.AWSXRay;
 export declare const sendToBus: typeof bus.sendToBus;
 export declare const isAuthorized: typeof authorize.isAuthorized;
@@ -12,7 +13,14 @@ export declare const getDaprHttpPort: () => string;
 export declare const getDaprStateStoreName: () => string;
 export declare const getDaprPubSubName: () => string;
 export declare const getDaprHost: () => string;
+export declare const endWithJson: typeof storage.endWithJson;
+export declare const checkKey: typeof storage.checkKey;
+export declare const checkValueIsObject: typeof storage.checkValueIsObject;
+export declare const checkValueIsString: typeof storage.checkValueIsString;
+export declare const sleep: typeof utils.sleep;
+export declare const getBackoffTime: typeof utils.getBackoffTime;
 export type { OpenAIComponentEvent, BrainContext } from './authorize';
+export type { S3Response, DaprStateResponse, GetOptions } from './storage';
 /**
  * SQS payload interface
  */

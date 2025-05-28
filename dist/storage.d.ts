@@ -1,16 +1,26 @@
-type S3Response = {
-    success: boolean;
-    ETag?: string;
-    [key: string]: any;
-};
-type DaprStateResponse = {
-    success: boolean;
-    key?: string;
-    [key: string]: any;
-};
-export declare function put(key: string, value: object): Promise<S3Response | DaprStateResponse>;
-type GetOptions = {
+import { S3Response } from './storage/aws';
+import { DaprStateResponse } from './storage/dapr';
+import { endWithJson, checkKey, checkValueIsObject, checkValueIsString } from './utils';
+export type { S3Response, DaprStateResponse };
+export { endWithJson, checkKey, checkValueIsObject, checkValueIsString };
+export type GetOptions = {
     retry: number;
 };
+/**
+ * Retrieves data from storage
+ * Uses Dapr state store by default, or S3 if in serverless mode
+ *
+ * @param key - The key to retrieve
+ * @param opts - Options for retrieval (e.g., retry count)
+ * @returns Promise with the retrieved data
+ */
 export declare function get(key: string, opts?: GetOptions): Promise<any>;
-export {};
+/**
+ * Stores data in storage
+ * Uses Dapr state store by default, or S3 if in serverless mode
+ *
+ * @param key - The key to store under
+ * @param value - The data to store
+ * @returns Promise with the storage result
+ */
+export declare function put(key: string, value: object): Promise<S3Response | DaprStateResponse>;

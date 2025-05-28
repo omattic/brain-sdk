@@ -3,6 +3,7 @@ import * as bus from "./bus"
 import * as authorize from "./authorize"
 import * as storage from "./storage"
 import * as env from "./env"
+import * as utils from "./utils"
 
 // Export specific functions with their types
 export const AWSXRay = tracing.AWSXRay;
@@ -18,8 +19,17 @@ export const getDaprStateStoreName = env.getDaprStateStoreName;
 export const getDaprPubSubName = env.getDaprPubSubName;
 export const getDaprHost = env.getDaprHost;
 
+// Export utility functions
+export const endWithJson = utils.endWithJson;
+export const checkKey = utils.checkKey;
+export const checkValueIsObject = utils.checkValueIsObject;
+export const checkValueIsString = utils.checkValueIsString;
+export const sleep = utils.sleep;
+export const getBackoffTime = utils.getBackoffTime;
+
 // Re-export types
 export type { OpenAIComponentEvent, BrainContext } from './authorize';
+export type { S3Response, DaprStateResponse, GetOptions } from './storage';
 
 /**
  * SQS payload interface

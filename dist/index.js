@@ -33,13 +33,14 @@ var __importStar = (this && this.__importStar) || (function () {
     };
 })();
 Object.defineProperty(exports, "__esModule", { value: true });
-exports.getDaprHost = exports.getDaprPubSubName = exports.getDaprStateStoreName = exports.getDaprHttpPort = exports.isServerlessMode = exports.put = exports.get = exports.isAuthorized = exports.sendToBus = exports.AWSXRay = void 0;
+exports.getBackoffTime = exports.sleep = exports.checkValueIsString = exports.checkValueIsObject = exports.checkKey = exports.endWithJson = exports.getDaprHost = exports.getDaprPubSubName = exports.getDaprStateStoreName = exports.getDaprHttpPort = exports.isServerlessMode = exports.put = exports.get = exports.isAuthorized = exports.sendToBus = exports.AWSXRay = void 0;
 exports.daprize = daprize;
 const tracing = __importStar(require("./tracing"));
 const bus = __importStar(require("./bus"));
 const authorize = __importStar(require("./authorize"));
 const storage = __importStar(require("./storage"));
 const env = __importStar(require("./env"));
+const utils = __importStar(require("./utils"));
 // Export specific functions with their types
 exports.AWSXRay = tracing.AWSXRay;
 exports.sendToBus = bus.sendToBus;
@@ -52,6 +53,13 @@ exports.getDaprHttpPort = env.getDaprHttpPort;
 exports.getDaprStateStoreName = env.getDaprStateStoreName;
 exports.getDaprPubSubName = env.getDaprPubSubName;
 exports.getDaprHost = env.getDaprHost;
+// Export utility functions
+exports.endWithJson = utils.endWithJson;
+exports.checkKey = utils.checkKey;
+exports.checkValueIsObject = utils.checkValueIsObject;
+exports.checkValueIsString = utils.checkValueIsString;
+exports.sleep = utils.sleep;
+exports.getBackoffTime = utils.getBackoffTime;
 /**
  * Creates an Express middleware to handle Dapr subscription requests or
  * a Lambda handler for SQS event processing in serverless mode
