@@ -49,7 +49,8 @@ function renderAuthorizationBlocks(question, componentName, toolCallId) {
 }
 async function isAuthorized(payload, componentName, question) {
     if (payload.event.type === "tool_call_authorization") {
-        if (payload.event.action === "authorize") {
+        let eventAction = payload.event.action || "authorize";
+        if (eventAction.indexOf("authorize") > -1) {
             let persistedPayload = await (0, storage_1.get)("authorization/" + payload.event.toolCallId);
             console.log("persistedPayload", JSON.stringify(persistedPayload, null, 2));
             payload.event = persistedPayload.event;
