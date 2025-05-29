@@ -13,6 +13,13 @@ export type DaprStateResponse = {
 // Initialize Dapr client for Dapr mode
 let daprClient: DaprClient | null = null;
 
+/**
+ * Escapes forward slashes in a key to make it safe for Dapr state store
+ */
+function escapeSlashes(key: string): string {
+  return key.replace(/\//g, '_--_');
+}
+
 // Lazy initialization of Dapr client to avoid issues during testing or when not needed
 export function getDaprClient(): DaprClient {
   if (!daprClient) {
@@ -31,7 +38,7 @@ export function getDaprClient(): DaprClient {
 export async function putToDapr(key: string, value: object): Promise<DaprStateResponse> {
   const stateStoreName = getDaprStateStoreName();
   const client = getDaprClient();
-  const formattedKey = `${checkKey(`${key}`)}`.toLowerCase();
+  const formattedKey = escapeSlashes(key);
 
   console.log(`PUT to Dapr state store '${stateStoreName}', key: ${formattedKey}`);
   
@@ -56,7 +63,7 @@ export async function putToDapr(key: string, value: object): Promise<DaprStateRe
 export async function getFromDapr(key: string, opts?: GetOptions): Promise<any> {
   const stateStoreName = getDaprStateStoreName();
   const client = getDaprClient();
-  const formattedKey = `${checkKey(`${key}`)}`.toLowerCase();
+  const formattedKey = escapeSlashes(key);
   
   let retryCount = 0;
   let maxRetries = 0;

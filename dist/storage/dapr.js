@@ -8,6 +8,12 @@ const env_1 = require("../env");
 const utils_1 = require("../utils");
 // Initialize Dapr client for Dapr mode
 let daprClient = null;
+/**
+ * Escapes forward slashes in a key to make it safe for Dapr state store
+ */
+function escapeSlashes(key) {
+    return key.replace(/\//g, '_--_');
+}
 // Lazy initialization of Dapr client to avoid issues during testing or when not needed
 function getDaprClient() {
     if (!daprClient) {
@@ -25,7 +31,7 @@ function getDaprClient() {
 async function putToDapr(key, value) {
     const stateStoreName = (0, env_1.getDaprStateStoreName)();
     const client = getDaprClient();
-    const formattedKey = `${(0, utils_1.checkKey)(`${key}`)}`.toLowerCase();
+    const formattedKey = escapeSlashes(key);
     console.log(`PUT to Dapr state store '${stateStoreName}', key: ${formattedKey}`);
     try {
         // Save to Dapr state store
@@ -48,7 +54,7 @@ async function putToDapr(key, value) {
 async function getFromDapr(key, opts) {
     const stateStoreName = (0, env_1.getDaprStateStoreName)();
     const client = getDaprClient();
-    const formattedKey = `${(0, utils_1.checkKey)(`${key}`)}`.toLowerCase();
+    const formattedKey = escapeSlashes(key);
     let retryCount = 0;
     let maxRetries = 0;
     if (opts?.retry && opts.retry > 0 && typeof opts.retry === "number") {
