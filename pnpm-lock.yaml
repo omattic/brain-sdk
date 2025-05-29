@@ -15,7 +15,7 @@ importers:
         specifier: ^3.787.0
         version: 3.796.0
       '@dapr/dapr':
-        specifier: ^3.2.0
+        specifier: ^3.5.2
         version: 3.5.2
       '@types/mime-types':
         specifier: ^2.1.4
