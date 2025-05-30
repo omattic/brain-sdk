@@ -54,33 +54,6 @@ const user = await get('users/123');
 console.log(user); // { name: 'John Doe' }
 ```
 
-## Architecture
-
-The SDK has been designed with a modular architecture to support both AWS and Dapr backends:
-
-```
-brain-sdk/
-├── index.ts          # Main entry point and exports
-├── bus.ts            # Message bus interface
-├── bus-aws.ts        # AWS SQS implementation
-├── bus-dapr.ts       # Dapr pub/sub implementation
-├── storage.ts        # Storage interface
-├── storage-aws.ts    # AWS S3 implementation
-├── storage-dapr.ts   # Dapr state store implementation
-├── env.ts            # Environment configuration
-├── utils.ts          # Shared utility functions
-└── tracing.ts        # AWS X-Ray tracing utilities
-```
-
-This architecture allows you to:
-- Use a consistent API regardless of the backend
-- Switch between AWS and Dapr backends by changing a single environment variable
-- Extend or modify one implementation without affecting the other
-
-// Retrieve data
-const user = await get('users/123');
-```
-
 ### Authorization
 Handle authorization flows.
 
@@ -197,6 +170,32 @@ export const handler = daprize(handleEvent, subscriptions);
 
 In serverless mode, it processes SQS events as before.
 
+## Architecture
+
+The SDK has been designed with a modular architecture to support both AWS and Dapr backends:
+
+```
+brain-sdk/
+├── index.ts          # Main entry point and exports
+├── bus.ts            # Message bus interface
+├── bus/
+│   ├── aws.ts        # AWS SQS implementation
+│   └── dapr.ts       # Dapr pub/sub implementation
+├── storage.ts        # Storage interface
+├── storage/
+│   ├── aws.ts        # AWS S3 implementation
+│   └── dapr.ts       # Dapr state store implementation
+├── authorize.ts      # Authorization utilities
+├── env.ts            # Environment configuration
+├── utils.ts          # Shared utility functions
+└── tracing.ts        # AWS X-Ray tracing utilities
+```
+
+This architecture allows you to:
+- Use a consistent API regardless of the backend
+- Switch between AWS and Dapr backends by changing a single environment variable
+- Extend or modify one implementation without affecting the other
+
 ## Development
 
 ```bash
@@ -229,3 +228,9 @@ To enable serverless mode (using AWS services directly), set `IS_SERVERLESS=true
 - `AWS_ACCOUNT`: AWS account ID
 - `SQS_PREFIX`: Prefix for SQS queues
 - `BUCKET_NAME`: S3 bucket name for storage
+
+## Examples
+
+Check out the examples directory for complete examples of:
+- [Basic Dapr Integration](examples/dapr-example.md)
+- [Event Processing with Dapr](examples/dapr-event-processing.md)
