@@ -13,7 +13,7 @@
     "test": "echo \"Error: no test specified\" && exit 1",
     "prepare": "husky install",
     "pre-push": "npm run build",
-    "publish": "pnpm run build ; git commit -a -m 'version push' ; pnpm version patch ; git push origin main;"
+    "publishToGithub": "pnpm run build ; git commit -a -m 'version push' ; pnpm version patch ; git push origin main;"
   },
   "keywords": [],
   "author": "",
