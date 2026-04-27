@@ -1,10 +1,11 @@
 import * as AWS from "@aws-sdk/client-sqs";
-import { isServerlessMode } from './env';
+import { getRuntimeBackend } from './env';
 import { sendToSQS } from './bus/aws';
+import { sendToCloudflareQueue, CloudflareQueueSendResult } from './bus/cloudflare';
 import { sendToDapr, DaprPublishResponse } from './bus/dapr';
 
 // Re-export for backward compatibility
-export type { DaprPublishResponse };
+export type { DaprPublishResponse, CloudflareQueueSendResult };
 
 /**
  * Sends a message to a queue/topic
@@ -17,12 +18,16 @@ export type { DaprPublishResponse };
 export function sendToBus(
   queueName: string,
   event: any
-): Promise<AWS.SendMessageCommandOutput | DaprPublishResponse> {
-  // Use SQS if in serverless mode
-  if (isServerlessMode()) {
+): Promise<AWS.SendMessageCommandOutput | DaprPublishResponse | CloudflareQueueSendResult> {
+  const runtimeBackend = getRuntimeBackend();
+
+  if (runtimeBackend === 'aws') {
     return sendToSQS(queueName, event);
   }
+
+  if (runtimeBackend === 'cloudflare') {
+    return sendToCloudflareQueue(queueName, event);
+  }
   
-  // Otherwise use Dapr pub/sub
   return sendToDapr(queueName, event);
 }

@@ -33,7 +33,7 @@ var __importStar = (this && this.__importStar) || (function () {
     };
 })();
 Object.defineProperty(exports, "__esModule", { value: true });
-exports.getBackoffTime = exports.sleep = exports.checkValueIsString = exports.checkValueIsObject = exports.checkKey = exports.endWithJson = exports.getDaprHost = exports.getDaprPubSubName = exports.getDaprStateStoreName = exports.getDaprHttpPort = exports.isServerlessMode = exports.put = exports.get = exports.isAuthorized = exports.sendToBus = exports.AWSXRay = void 0;
+exports.getBackoffTime = exports.sleep = exports.checkValueIsString = exports.checkValueIsObject = exports.checkKey = exports.endWithJson = exports.getDaprHost = exports.getDaprPubSubName = exports.getDaprStateStoreName = exports.getDaprHttpPort = exports.getRuntimeBackend = exports.isServerlessMode = exports.configureRuntime = exports.put = exports.get = exports.isAuthorized = exports.sendToBus = exports.AWSXRay = void 0;
 exports.daprize = daprize;
 const tracing = __importStar(require("./tracing"));
 const bus = __importStar(require("./bus"));
@@ -49,8 +49,10 @@ exports.sendToBus = bus.sendToBus;
 exports.isAuthorized = authorize.isAuthorized;
 exports.get = storage.get;
 exports.put = storage.put;
+exports.configureRuntime = env.configureRuntime;
 // Export environment utility functions
 exports.isServerlessMode = env.isServerlessMode;
+exports.getRuntimeBackend = env.getRuntimeBackend;
 exports.getDaprHttpPort = env.getDaprHttpPort;
 exports.getDaprStateStoreName = env.getDaprStateStoreName;
 exports.getDaprPubSubName = env.getDaprPubSubName;
@@ -75,7 +77,7 @@ function daprize(fnOrSubscriptions, subscriptions) {
     if (typeof fnOrSubscriptions === 'function') {
         const fn = fnOrSubscriptions;
         // In serverless mode, process SQS events
-        if ((0, exports.isServerlessMode)()) {
+        if (env.getRuntimeBackend() === 'aws') {
             return async function (sqsPayload, context) {
                 context.callbackWaitsForEmptyEventLoop = true;
                 if (sqsPayload.Records) {
@@ -93,6 +95,31 @@ function daprize(fnOrSubscriptions, subscriptions) {
                             await fn(fullPayload.event, fullPayload.context);
                         }
                     }
+                }
+            };
+        }
+        if (env.getRuntimeBackend() === 'cloudflare') {
+            return async function (batch) {
+                const errors = [];
+                for (const message of batch.messages || []) {
+                    try {
+                        let fullPayload = message.body;
+                        if (typeof fullPayload === 'string') {
+                            fullPayload = JSON.parse(fullPayload);
+                        }
+                        console.log("daprize cloudflare fullPayload", JSON.stringify(fullPayload, null, 2));
+                        if (fullPayload?.event) {
+                            await fn(fullPayload.event, fullPayload.context);
+                        }
+                        message.ack?.();
+                    }
+                    catch (err) {
+                        message.retry?.();
+                        errors.push(err instanceof Error ? err : new Error(String(err)));
+                    }
+                }
+                if (errors.length > 0) {
+                    throw errors[0];
                 }
             };
         }

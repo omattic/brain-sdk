@@ -23,7 +23,7 @@ const client = AWSXRay.captureAWSv3Client(new AWS.S3Client());
 ```
 
 ### Message Bus
-Send messages using either Dapr pub/sub (default) or SQS queues (serverless mode).
+Send messages using Dapr pub/sub (default), SQS queues (AWS serverless mode), or Cloudflare Queues.
 
 ```typescript
 import { sendToBus } from 'brain-sdk';
@@ -41,7 +41,7 @@ await sendToBus('topic-name', {
 ```
 
 ### Storage
-State management using either Dapr state store (default) or S3 storage (serverless mode).
+State management using Dapr state store (default), S3 storage (AWS serverless mode), or Cloudflare R2.
 
 ```typescript
 import { get, put } from 'brain-sdk';
@@ -211,13 +211,59 @@ pnpm test
 
 ## Environment Variables
 
-This SDK supports two modes of operation: Dapr mode (default) and Serverless mode.
+This SDK supports three backends:
+
+- `dapr` (default)
+- `aws`
+- `cloudflare`
+
+If `RUNTIME_BACKEND` is not set, the SDK falls back to the historical behavior:
+
+- AWS when `IS_SERVERLESS=true`
+- Dapr otherwise
+
+### Runtime Selection
+
+- `RUNTIME_BACKEND`: `dapr`, `aws`, or `cloudflare`
 
 ### Common Environment Variables
 - `BRANCH`: Branch/environment name for storage path prefixing (used in both modes)
 
 ### Dapr Mode Environment Variables (Default)
 - `DAPR_HTTP_PORT`: Dapr HTTP port for API communication (default: "3500")
+
+### Cloudflare Workers
+
+Cloudflare bindings must be injected at runtime because Workers provide queues and buckets as `env` bindings.
+
+```typescript
+import { configureRuntime } from 'brain-sdk';
+
+interface Env {
+  BRAIN_BUCKET: R2Bucket;
+  BRAIN_QUEUE: Queue;
+  SLACK_QUEUE: Queue;
+}
+
+export default {
+  async fetch(request: Request, env: Env): Promise<Response> {
+    configureRuntime({
+      backend: 'cloudflare',
+      cloudflare: {
+        bucket: env.BRAIN_BUCKET,
+        queues: {
+          brain: env.BRAIN_QUEUE,
+          slack: env.SLACK_QUEUE,
+        },
+      },
+    });
+
+    return new Response('OK');
+  },
+};
+```
+
+For Worker deployments that rely on Node.js APIs from your app or dependencies, enable `nodejs_compat` in Wrangler and use a compatibility date of `2024-09-23` or later per the official Cloudflare Workers docs.
 - `DAPR_HOST`: Dapr host for API communication (default: "127.0.0.1")
 - `DAPR_STATE_STORE`: Name of the Dapr state store component (default: "statestore")
 - `DAPR_PUBSUB_NAME`: Name of the Dapr pub/sub component (default: "pubsub")

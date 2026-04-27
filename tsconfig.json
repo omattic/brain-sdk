@@ -10,6 +10,6 @@
     "forceConsistentCasingInFileNames": true,
     "resolveJsonModule": true
   },
-  "include": ["*.ts", "bus/dapr.ts", "bus/aws.ts", "storage/aws.ts", "storage/dapr.ts"],
+  "include": ["*.ts", "bus/*.ts", "storage/*.ts"],
   "exclude": ["node_modules", "dist"]
 }

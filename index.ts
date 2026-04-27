@@ -14,9 +14,11 @@ export const sendToBus = bus.sendToBus;
 export const isAuthorized = authorize.isAuthorized;
 export const get = storage.get;
 export const put = storage.put;
+export const configureRuntime = env.configureRuntime;
 
 // Export environment utility functions
 export const isServerlessMode = env.isServerlessMode;
+export const getRuntimeBackend = env.getRuntimeBackend;
 export const getDaprHttpPort = env.getDaprHttpPort;
 export const getDaprStateStoreName = env.getDaprStateStoreName;
 export const getDaprPubSubName = env.getDaprPubSubName;
@@ -32,7 +34,14 @@ export const getBackoffTime = utils.getBackoffTime;
 
 // Re-export types
 export type { OpenAIComponentEvent, BrainContext } from './authorize';
-export type { S3Response, DaprStateResponse, GetOptions } from './storage';
+export type { S3Response, DaprStateResponse, CloudflareR2Response, GetOptions } from './storage';
+export type {
+  RuntimeBackend,
+  RuntimeConfig,
+  CloudflareRuntimeConfig,
+  CloudflareQueueLike,
+  CloudflareBucketLike,
+} from './env';
 
 /**
  * SQS payload interface
@@ -77,7 +86,7 @@ export function daprize(fnOrSubscriptions: Function | DaprSubscription[], subscr
     const fn = fnOrSubscriptions;
     
     // In serverless mode, process SQS events
-    if (isServerlessMode()) {
+    if (env.getRuntimeBackend() === 'aws') {
       return async function (sqsPayload: SQSPayload, context: LambdaContext) {
         context.callbackWaitsForEmptyEventLoop = true;
         
@@ -96,6 +105,36 @@ export function daprize(fnOrSubscriptions: Function | DaprSubscription[], subscr
               await fn(fullPayload.event, fullPayload.context);
             }
           }
+        }
+      };
+    }
+
+    if (env.getRuntimeBackend() === 'cloudflare') {
+      return async function (batch: { messages?: Array<{ body: any; ack?: () => void; retry?: () => void }> }) {
+        const errors: Error[] = [];
+
+        for (const message of batch.messages || []) {
+          try {
+            let fullPayload = message.body;
+            if (typeof fullPayload === 'string') {
+              fullPayload = JSON.parse(fullPayload);
+            }
+
+            console.log("daprize cloudflare fullPayload", JSON.stringify(fullPayload, null, 2));
+
+            if (fullPayload?.event) {
+              await fn(fullPayload.event, fullPayload.context);
+            }
+
+            message.ack?.();
+          } catch (err: any) {
+            message.retry?.();
+            errors.push(err instanceof Error ? err : new Error(String(err)));
+          }
+        }
+
+        if (errors.length > 0) {
+          throw errors[0];
         }
       };
     }
@@ -125,4 +164,3 @@ export function daprize(fnOrSubscriptions: Function | DaprSubscription[], subscr
     }
   };
 }
-

@@ -2,13 +2,16 @@ import * as tracing from "./tracing";
 import * as bus from "./bus";
 import * as authorize from "./authorize";
 import * as storage from "./storage";
+import * as env from "./env";
 import * as utils from "./utils";
 export declare const AWSXRay: typeof tracing.AWSXRay;
 export declare const sendToBus: typeof bus.sendToBus;
 export declare const isAuthorized: typeof authorize.isAuthorized;
 export declare const get: typeof storage.get;
 export declare const put: typeof storage.put;
+export declare const configureRuntime: typeof env.configureRuntime;
 export declare const isServerlessMode: () => boolean;
+export declare const getRuntimeBackend: () => env.RuntimeBackend;
 export declare const getDaprHttpPort: () => string;
 export declare const getDaprStateStoreName: () => string;
 export declare const getDaprPubSubName: () => string;
@@ -20,7 +23,8 @@ export declare const checkValueIsString: typeof storage.checkValueIsString;
 export declare const sleep: typeof utils.sleep;
 export declare const getBackoffTime: typeof utils.getBackoffTime;
 export type { OpenAIComponentEvent, BrainContext } from './authorize';
-export type { S3Response, DaprStateResponse, GetOptions } from './storage';
+export type { S3Response, DaprStateResponse, CloudflareR2Response, GetOptions } from './storage';
+export type { RuntimeBackend, RuntimeConfig, CloudflareRuntimeConfig, CloudflareQueueLike, CloudflareBucketLike, } from './env';
 /**
  * SQS payload interface
  */

@@ -1,10 +1,11 @@
-import { isServerlessMode } from './env';
+import { getRuntimeBackend } from './env';
 import { getFromS3, putToS3, S3Response } from './storage/aws';
+import { getFromCloudflareR2, putToCloudflareR2, CloudflareR2Response } from './storage/cloudflare';
 import { getFromDapr, putToDapr, DaprStateResponse } from './storage/dapr';
 import { endWithJson, checkKey, checkValueIsObject, checkValueIsString } from './utils';
 
 // Re-export types for backward compatibility
-export type { S3Response, DaprStateResponse };
+export type { S3Response, DaprStateResponse, CloudflareR2Response };
 
 // Re-export utility functions for backward compatibility
 export { endWithJson, checkKey, checkValueIsObject, checkValueIsString };
@@ -23,12 +24,16 @@ export type GetOptions = {
  * @returns Promise with the retrieved data
  */
 export async function get(key: string, opts?: GetOptions): Promise<any> {
-  // Use S3 if in serverless mode
-  if (isServerlessMode()) {
+  const runtimeBackend = getRuntimeBackend();
+
+  if (runtimeBackend === 'aws') {
     return getFromS3(key, opts);
   }
+
+  if (runtimeBackend === 'cloudflare') {
+    return getFromCloudflareR2(key, opts);
+  }
   
-  // Otherwise use Dapr state store
   return getFromDapr(key, opts);
 }
 
@@ -40,12 +45,16 @@ export async function get(key: string, opts?: GetOptions): Promise<any> {
  * @param value - The data to store
  * @returns Promise with the storage result
  */
-export async function put(key: string, value: object): Promise<S3Response | DaprStateResponse> {
-  // Use S3 if in serverless mode
-  if (isServerlessMode()) {
+export async function put(key: string, value: object): Promise<S3Response | DaprStateResponse | CloudflareR2Response> {
+  const runtimeBackend = getRuntimeBackend();
+
+  if (runtimeBackend === 'aws') {
     return putToS3(key, value);
   }
+
+  if (runtimeBackend === 'cloudflare') {
+    return putToCloudflareR2(key, value);
+  }
   
-  // Otherwise use Dapr state store
   return putToDapr(key, value);
 }
